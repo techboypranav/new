@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PSAT LAB PRACTICE - Half-Wave Rectifier Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Oswald', sans-serif; text-align: center; margin: 20px; background: #f4f9ff; color: #222; }
+    .controls { margin-bottom: 20px; padding: 10px; background: #e0ecff; border-radius: 10px; display: inline-block; }
+    label { margin: 0 10px; }
+    button { margin: 0 5px; padding: 5px 10px; border: none; border-radius: 6px; cursor: pointer; }
+    button:hover { opacity: 0.8; }
+    button:nth-child(5) { background: #4caf50; color: white; } 
+    button:nth-child(6) { background: #2196f3; color: white; } 
+    button:nth-child(7) { background: #f44336; color: white; } 
+    canvas { border: 1px solid #aaa; margin: 10px; background: white; }
+    .diagram { margin: 20px auto; background: #fff; padding: 10px; border-radius: 10px; width: fit-content; }
+    #results { margin-top: 20px; padding: 10px; background: #dfffdc; border: 1px solid #5cb85c; border-radius: 10px; display: inline-block; }
+    #footer { margin-top: 30px; font-size: 0.9em; color: #555; }
+  </style>
+</head>
+<body>
+  <h1 style="color:#003366;">PSAT LAB PRACTICE</h1>
+  <h2 style="color:#003366;">Half-Wave Rectifier Simulator</h2>
+
+  <div class="diagram">
+    <svg width="400" height="200">
+      <circle cx="50" cy="100" r="20" stroke="black" fill="none" />
+      <text x="40" y="105">AC</text>
+      <line x1="70" y1="100" x2="140" y2="100" stroke="black" />
+      <polygon points="140,80 160,100 140,120" fill="none" stroke="black" />
+      <line x1="160" y1="80" x2="160" y2="120" stroke="black" />
+      <line x1="160" y1="100" x2="220" y2="100" stroke="black" />
+      <rect x="220" y="85" width="40" height="30" stroke="black" fill="none" />
+      <text x="225" y="105">RL</text>
+      <line x1="260" y1="100" x2="300" y2="100" stroke="black" />
+      <text x="305" y="105">Vout</text>
+      <line x1="50" y1="120" x2="50" y2="150" stroke="black" />
+      <line x1="300" y1="100" x2="300" y2="150" stroke="black" />
+      <line x1="50" y1="150" x2="300" y2="150" stroke="black" />
+    </svg>
+  </div>
+
+  <div class="controls">
+    <label>Amplitude (V): <input id="amp" type="number" value="5" step="0.1"></label>
+    <label>Frequency (Hz): <input id="freq" type="number" value="50" step="1"></label>
+    <label>Diode Drop (Vf): <input id="vf" type="number" value="0.7" step="0.1"></label>
+    <label>Simulation Time (ms): <input id="simTime" type="number" value="40" step="5"></label>
+    <button onclick="draw()">Update</button>
+    <button onclick="zoom(0.5)">Zoom In</button>
+    <button onclick="zoom(2)">Zoom Out</button>
+  </div>
+
+  <div>
+    <h3 style="color:#004080;">Input AC Signal</h3>
+    <canvas id="acCanvas" width="600" height="200"></canvas>
+    <h3 style="color:#800000;">Output DC Signal</h3>
+    <canvas id="dcCanvas" width="600" height="200"></canvas>
+  </div>
+
+  <div id="results">
+    <h3>Results</h3>
+    <p id="avgDC">Average DC Voltage: </p>
+    <p id="rmsAC">RMS of Input AC: </p>
+  </div>
+
+  <div id="footer">Done by R.PRANAV - 059</div>
+
+  <script>
+    window.onload = function() { draw(); };
+
+    function draw() {
+      const amp = parseFloat(document.getElementById('amp').value);
+      const freq = parseFloat(document.getElementById('freq').value);
+      const vf = parseFloat(document.getElementById('vf').value);
+      const simTime = parseFloat(document.getElementById('simTime').value)/1000;
+
+      const acCanvas = document.getElementById('acCanvas');
+      const dcCanvas = document.getElementById('dcCanvas');
+      const acCtx = acCanvas.getContext('2d');
+      const dcCtx = dcCanvas.getContext('2d');
+
+      acCtx.clearRect(0,0,acCanvas.width,acCanvas.height);
+      dcCtx.clearRect(0,0,dcCanvas.width,dcCanvas.height);
+
+      acCtx.beginPath();
+      acCtx.moveTo(0, acCanvas.height/2);
+      acCtx.lineTo(acCanvas.width, acCanvas.height/2);
+      acCtx.stroke();
+
+      dcCtx.beginPath();
+      dcCtx.moveTo(0, dcCanvas.height/2);
+      dcCtx.lineTo(dcCanvas.width, dcCanvas.height/2);
+      dcCtx.stroke();
+
+      const duration = simTime;
+      const sampleCount = acCanvas.width;
+      const dt = duration / sampleCount;
+
+      acCtx.beginPath();
+      dcCtx.beginPath();
+
+      let sumDC = 0;
+      let sumACsq = 0;
+      let count = 0;
+
+      for (let x = 0; x < sampleCount; x++) {
+        const t = x*dt;
+        const vin = amp*Math.sin(2*Math.PI*freq*t);
+        const vout = (vin>vf)? vin-vf : 0;
+
+        sumDC += vout;
+        sumACsq += vin*vin;
+        count++;
+
+        const yAC = acCanvas.height/2 - vin*10;
+        const yDC = dcCanvas.height/2 - vout*10;
+
+        if(x===0){
+          acCtx.moveTo(x,yAC);
+          dcCtx.moveTo(x,yDC);
+        } else {
+          acCtx.lineTo(x,yAC);
+          dcCtx.lineTo(x,yDC);
+        }
+      }
+
+      acCtx.strokeStyle = "blue";
+      dcCtx.strokeStyle = "red";
+      acCtx.stroke();
+      dcCtx.stroke();
+
+      const avgDC = sumDC/count;
+      const rmsAC = Math.sqrt(sumACsq/count);
+      document.getElementById('avgDC').innerText = "Average DC Voltage: "+avgDC.toFixed(2)+" V";
+      document.getElementById('rmsAC').innerText = "RMS of Input AC: "+rmsAC.toFixed(2)+" V";
+    }
+
+    function zoom(factor){
+      const simInput = document.getElementById('simTime');
+      let simTime = parseFloat(simInput.value);
+      simTime = Math.max(1, simTime*factor);
+      simInput.value = simTime.toFixed(1);
+      draw();
+    }
+  </script>
+</body>
+</html>
